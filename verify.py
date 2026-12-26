@@ -38,3 +38,26 @@ def main():
         print(*key,*[f'{mean(col):.2f}' for col in zip(*values)])
 if __name__=='__main__':
     main()
+
+def verify_ablation():
+    import json
+    data=json.loads(Path(__file__).with_name('results').joinpath('ablation06.json').read_text())
+    assert len(data)==9
+    for arm in 'BCD':
+        final=[]
+        for seed in (42,43,44):
+            records=data[f'{arm}_s{seed}']
+            assert len(records)==5
+            for t,r in enumerate(records,6):
+                assert r['model']==f'r{t:02d}_{arm}'
+                assert sum(r['histogram'])==480 and r['histogram'][0]==r['guided']
+                assert r['extra']==(0 if arm=='B' else 4*r['missed'])
+                d,p,h=r['dev'],r['sampling'],r['challenge']
+                assert (len(d),len(p),len(h))==(500,2000,260) and set(d+p+h)<={'0','1'}
+                coverage=sum('1' in p[i:i+4] for i in range(0,len(p),4))
+                scores=[d.count('1')/5,p.count('1')/20,coverage/5,h.count('1')*100/260]
+            final.append(scores)
+        print('ablation06 06 r10_'+arm,*[f'{mean(col):.2f}' for col in zip(*final)])
+
+if __name__=='__main__':
+    verify_ablation()
